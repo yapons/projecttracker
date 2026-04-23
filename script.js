@@ -522,6 +522,9 @@ class ProjectTracker {
     // Payment Operations
     async savePayment() {
         console.log('savePayment() called');
+        console.log('currentProjectId:', this.currentProjectId);
+        console.log('currentPaymentId:', this.currentPaymentId);
+        
         if (!this.currentProjectId) {
             console.error('No currentProjectId set');
             this.showNotification('No project selected!', 'error');
@@ -548,7 +551,11 @@ class ProjectTracker {
 
         try {
             const project = this.projects.find(p => p.id === this.currentProjectId);
-            if (!project) return;
+            if (!project) {
+                console.error('Project not found:', this.currentProjectId);
+                this.showNotification('Project not found! Please refresh and try again.', 'error');
+                return;
+            }
             
             if (!project.payments) {
                 project.payments = [];
@@ -572,8 +579,14 @@ class ProjectTracker {
             await this.saveProjectToDB(project);
             await this.loadProjects();
             
+            const savedProjectId = this.currentProjectId; // Preserve project ID
             this.hidePaymentModal();
-            this.showProjectDetail(this.currentProjectId); // Refresh detail view
+            
+            // Small delay to ensure modal is closed before refreshing detail view
+            setTimeout(() => {
+                this.showProjectDetail(savedProjectId);
+            }, 100);
+            
             this.showNotification('Payment saved successfully!', 'success');
         } catch (error) {
             console.error('Error saving payment:', error);
@@ -582,15 +595,33 @@ class ProjectTracker {
     }
 
     editPayment(paymentId) {
-        if (!this.currentProjectId) return;
+        console.log('editPayment called with paymentId:', paymentId, 'currentProjectId:', this.currentProjectId);
+        
+        if (!this.currentProjectId) {
+            this.showNotification('No project selected!', 'error');
+            return;
+        }
         
         const project = this.projects.find(p => p.id === this.currentProjectId);
-        if (!project || !project.payments) return;
+        if (!project || !project.payments) {
+            this.showNotification('Project not found!', 'error');
+            return;
+        }
         
         const payment = project.payments.find(p => p.id === paymentId);
-        if (!payment) return;
+        if (!payment) {
+            this.showNotification('Payment not found!', 'error');
+            return;
+        }
         
         this.currentPaymentId = paymentId;
+        
+        // Ensure payment modal appears above other modals
+        const paymentModal = document.getElementById('paymentModal');
+        if (paymentModal) {
+            paymentModal.style.setProperty('z-index', '6000', 'important');
+            console.log('Payment modal z-index set to 6000 for edit');
+        }
         
         // Populate form
         document.getElementById('paymentAmount').value = payment.amount;
@@ -601,7 +632,7 @@ class ProjectTracker {
         // Update modal title
         document.getElementById('paymentModalTitle').innerHTML = '<i class="fas fa-edit"></i> Edit Payment';
         
-        this.showPaymentModal();
+        this.openModal('paymentModal');
     }
 
     async deletePayment(paymentId) {
@@ -929,6 +960,12 @@ class ProjectTracker {
             document.querySelector('#meetingModal .modal-header h3').innerHTML = '<i class="fas fa-sticky-note"></i> Add Meeting Note';
         }
         
+        if (modalId === 'paymentModal') {
+            modal.style.zIndex = '5000';
+            // Payment state is handled by cancelPaymentEdit, don't reset currentProjectId here
+            console.log('Payment modal closed, keeping currentProjectId:', this.currentProjectId);
+        }
+        
         if (modalId === 'projectModal') {
             // Only reset form if we're not going back to detail view
             // The saveProject function will handle navigation back to detail view
@@ -939,11 +976,13 @@ class ProjectTracker {
         const openModals = document.querySelectorAll('.modal[style*="display: block"]');
         if (openModals.length === 0) {
             document.body.style.overflow = 'auto';
-        }
-        
-        // Reset current project ID only when closing project detail modal
-        if (modalId === 'projectDetailModal') {
-            this.currentProjectId = null;
+            // Only reset currentProjectId when ALL modals are closed
+            if (modalId === 'projectDetailModal') {
+                console.log('All modals closed, resetting currentProjectId');
+                this.currentProjectId = null;
+            }
+        } else {
+            console.log('Other modals still open:', openModals.length);
         }
     }
 
@@ -1082,7 +1121,8 @@ class ProjectTracker {
         // Ensure payment modal appears above other modals
         const paymentModal = document.getElementById('paymentModal');
         if (paymentModal) {
-            paymentModal.style.zIndex = '6000';
+            paymentModal.style.setProperty('z-index', '6000', 'important');
+            console.log('Payment modal z-index set to 6000 for new payment');
         }
         
         // Reset form for new payment
@@ -1116,10 +1156,12 @@ class ProjectTracker {
     }
 
     cancelPaymentEdit() {
+        console.log('cancelPaymentEdit called');
         // Reset form and state
         document.getElementById('paymentForm').reset();
         document.querySelector('#paymentModal .modal-header h3').innerHTML = '<i class="fas fa-money-bill-wave"></i> Add Payment';
         this.currentPaymentId = null;
+        console.log('currentPaymentId reset to null');
         
         // Close the modal
         this.closeModal('paymentModal');
