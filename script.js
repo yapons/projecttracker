@@ -6,6 +6,7 @@ class ProjectTracker {
         this.currentMeetingNoteId = null;
         this.currentPaymentId = null;
         this.currentFilter = 'all';
+        this.currentSearchQuery = '';
         this.projects = [];
         this.eventsInitialized = false;
         this.loadingProjects = false;
@@ -16,6 +17,11 @@ class ProjectTracker {
         this.loadProjectsDebounce = this.debounce(this.loadProjectsInternal.bind(this), 300);
         this.updateStatsDebounce = this.debounce(this.updateStatsInternal.bind(this), 200);
         this.renderProjectsDebounce = this.debounce(this.renderProjectsInternal.bind(this), 100);
+        
+        // Change tracking for notifications
+        this.hasUnsavedChanges = false;
+        this.lastBackupTime = null;
+        this.changeTimestamp = null;
         
         // Apply performance mode if enabled
         if (this.performanceMode) {
@@ -32,8 +38,15 @@ class ProjectTracker {
             this.bindEvents();
             this.eventsInitialized = true;
         }
+        
+        // Load change tracking state
+        this.loadChangeTrackingState();
+        
         await this.loadProjectsInternal();
         this.updateStatsInternal();
+        
+        // Update notification status
+        this.updateNotificationStatus();
         
         // Check for performance issues after initialization
         this.checkPerformance();
@@ -182,6 +195,47 @@ class ProjectTracker {
             });
         });
 
+        // Search functionality
+        const searchInput = document.getElementById('projectSearch');
+        const clearSearchBtn = document.getElementById('clearSearch');
+        
+        if (searchInput) {
+            // Search input with debouncing
+            let searchTimeout;
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    this.setSearchQuery(e.target.value);
+                }, 300);
+                
+                // Show/hide clear button
+                if (clearSearchBtn) {
+                    if (e.target.value.length > 0) {
+                        clearSearchBtn.classList.add('visible');
+                    } else {
+                        clearSearchBtn.classList.remove('visible');
+                    }
+                }
+            });
+            
+            // Clear search functionality
+            if (clearSearchBtn) {
+                clearSearchBtn.addEventListener('click', () => {
+                    searchInput.value = '';
+                    clearSearchBtn.classList.remove('visible');
+                    this.setSearchQuery('');
+                });
+            }
+            
+            // Search on Enter key
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.setSearchQuery(searchInput.value);
+                }
+            });
+        }
+
         // Export/Import functionality
         document.getElementById('exportBtn').addEventListener('click', () => {
             this.exportData();
@@ -194,6 +248,23 @@ class ProjectTracker {
         document.getElementById('importFile').addEventListener('change', (e) => {
             this.importData(e.target.files[0]);
         });
+
+        // Notification status click handler
+        const notificationStatus = document.getElementById('notificationStatus');
+        if (notificationStatus) {
+            notificationStatus.addEventListener('click', () => {
+                if (this.hasUnsavedChanges) {
+                    const shouldBackup = confirm('You have unsaved changes. Would you like to backup your data now?');
+                    if (shouldBackup) {
+                        this.exportData();
+                    }
+                } else {
+                    this.showNotification('Your data is up to date!', 'success');
+                }
+            });
+            notificationStatus.style.cursor = 'pointer';
+            notificationStatus.title = 'Click to backup data or check status';
+        }
 
         // Project card click delegation (one-time setup)
         const projectsGrid = document.getElementById('projectsGrid');
@@ -340,6 +411,7 @@ class ProjectTracker {
 
             await this.loadProjects();
             this.updateStats();
+            this.markDataChanged(); // Track changes
             this.closeModal('projectModal');
             this.showNotification('Project saved successfully!', 'success');
             
@@ -405,6 +477,7 @@ class ProjectTracker {
             await this.deleteProjectFromDB(this.currentProjectId);
             await this.loadProjects();
             this.updateStats();
+            this.markDataChanged(); // Track changes
             this.closeModal('projectDetailModal');
             this.showNotification('Project deleted successfully!', 'success');
         } catch (error) {
@@ -459,6 +532,7 @@ class ProjectTracker {
 
             await this.saveProjectToDB(project);
             await this.loadProjects();
+            this.markDataChanged(); // Track changes
             
             this.closeModal('meetingModal');
             this.showProjectDetail(this.currentProjectId); // Refresh detail view
@@ -510,6 +584,7 @@ class ProjectTracker {
             
             await this.saveProjectToDB(project);
             await this.loadProjects();
+            this.markDataChanged(); // Track changes
             
             this.showProjectDetail(this.currentProjectId); // Refresh detail view
             this.showNotification('Meeting note deleted successfully!', 'success');
@@ -578,6 +653,7 @@ class ProjectTracker {
             
             await this.saveProjectToDB(project);
             await this.loadProjects();
+            this.markDataChanged(); // Track changes
             
             const savedProjectId = this.currentProjectId; // Preserve project ID
             this.hidePaymentModal();
@@ -692,16 +768,29 @@ class ProjectTracker {
                 return;
             }
             
-            const filteredProjects = this.currentFilter === 'all' 
-                ? this.projects 
-                : this.projects.filter(p => p.status === this.currentFilter);
+            const filteredProjects = this.filterProjects(this.projects);
 
             if (filteredProjects.length === 0) {
+                const isSearching = this.currentSearchQuery.length > 0;
+                const isFiltering = this.currentFilter !== 'all';
+                
+                let emptyMessage = '';
+                if (isSearching && isFiltering) {
+                    emptyMessage = `No projects found for "${this.currentSearchQuery}" in ${this.currentFilter} status`;
+                } else if (isSearching) {
+                    emptyMessage = `No projects found for "${this.currentSearchQuery}"`;
+                } else if (isFiltering) {
+                    emptyMessage = `No ${this.currentFilter} projects found`;
+                } else {
+                    emptyMessage = 'No projects found. Click "Add Project" to create your first project.';
+                }
+                
                 grid.innerHTML = `
                     <div class="empty-state" style="grid-column: 1 / -1;">
-                        <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 15px; color: var(--neon-blue);"></i>
-                        <h3>No projects found</h3>
-                        <p>Click "Add Project" to create your first project.</p>
+                        <i class="fas fa-search" style="font-size: 3rem; margin-bottom: 15px; color: var(--text-secondary);"></i>
+                        <h3>No Results</h3>
+                        <p>${emptyMessage}</p>
+                        ${isSearching || isFiltering ? '<p><button onclick="ProjectTracker.clearFilters()" class="btn btn-sm btn-secondary">Clear Filters & Search</button></p>' : ''}
                     </div>
                 `;
                 return;
@@ -718,23 +807,25 @@ class ProjectTracker {
                     </div>
                     <div class="project-meta">
                         <span class="status-badge status-${project.status.toLowerCase()}">${project.status}</span>
-                        <span class="meeting-count">
-                            <i class="fas fa-sticky-note"></i>
-                            ${(project.meetingNotes || []).length} notes
-                        </span>
-                        <span class="payment-count">
-                            <i class="fas fa-money-bill-wave"></i>
-                            ${(() => {
-                                const totalPaid = this.calculateTotalPaid(project.payments || []);
-                                const remaining = project.projectValue - totalPaid;
-                                if (remaining <= 0) {
-                                    return `Rp${this.formatCompactNumber(totalPaid)} - Paid in Full`;
-                                } else {
-                                    const percentage = ((remaining / project.projectValue) * 100).toFixed(0);
-                                    return `Rp${this.formatCompactNumber(totalPaid)} paid, ${percentage}% pending`;
-                                }
-                            })()}
-                        </span>
+                        <div class="project-details-row">
+                            <span class="meeting-count">
+                                <i class="fas fa-sticky-note"></i>
+                                ${(project.meetingNotes || []).length} notes
+                            </span>
+                            <span class="payment-count">
+                                <i class="fas fa-money-bill-wave"></i>
+                                ${(() => {
+                                    const totalPaid = this.calculateTotalPaid(project.payments || []);
+                                    const remaining = project.projectValue - totalPaid;
+                                    if (remaining <= 0) {
+                                        return `Rp${this.formatCompactNumber(totalPaid)} - Paid in Full`;
+                                    } else {
+                                        const percentage = ((remaining / project.projectValue) * 100).toFixed(0);
+                                        return `Rp${this.formatCompactNumber(totalPaid)} paid, ${percentage}% pending`;
+                                    }
+                                })()}
+                            </span>
+                        </div>
                     </div>
                 </div>
             `).join('');
@@ -928,6 +1019,86 @@ class ProjectTracker {
         requestAnimationFrame(() => {
             this.renderProjects();
         });
+    }
+
+    setSearchQuery(query) {
+        this.currentSearchQuery = query.toLowerCase().trim();
+        console.log('Search query set:', this.currentSearchQuery);
+        
+        // Add searching state for loading animation
+        const searchContainer = document.querySelector('.search-container');
+        if (searchContainer) {
+            searchContainer.classList.add('searching');
+        }
+        
+        // Use throttled rendering for search changes with debounce
+        if (this.searchTimeout) {
+            clearTimeout(this.searchTimeout);
+        }
+        
+        this.searchTimeout = setTimeout(() => {
+            requestAnimationFrame(() => {
+                this.renderProjects();
+                
+                // Remove searching state
+                if (searchContainer) {
+                    searchContainer.classList.remove('searching');
+                }
+            });
+        }, 200);
+    }
+
+    filterProjects(projects) {
+        let filteredProjects = projects;
+        
+        // Apply status filter
+        if (this.currentFilter !== 'all') {
+            filteredProjects = filteredProjects.filter(p => p.status === this.currentFilter);
+        }
+        
+        // Apply search filter
+        if (this.currentSearchQuery) {
+            filteredProjects = filteredProjects.filter(project => {
+                const searchableText = `
+                    ${project.projectName} 
+                    ${project.clientName} 
+                    ${project.status}
+                `.toLowerCase();
+                
+                return searchableText.includes(this.currentSearchQuery);
+            });
+        }
+        
+        return filteredProjects;
+    }
+
+    clearFilters() {
+        // Clear search input
+        const searchInput = document.getElementById('projectSearch');
+        if (searchInput) {
+            searchInput.value = '';
+        }
+        
+        // Clear search query
+        this.currentSearchQuery = '';
+        
+        // Reset to "All" filter
+        this.setFilter('all');
+        
+        // Hide clear search button
+        const clearSearchBtn = document.getElementById('clearSearch');
+        if (clearSearchBtn) {
+            clearSearchBtn.classList.remove('visible');
+        }
+        
+        console.log('All filters and search cleared');
+    }
+
+    // Make clearFilters accessible globally for onclick handlers
+    static clearFilters() {
+        if (window.app) {
+            window.app.clearFilters();
+        }
     }
 
     // Modal Operations
@@ -1183,6 +1354,7 @@ class ProjectTracker {
         link.download = `project-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
         link.click();
 
+        this.markDataBackedUp(); // Track backup
         this.showNotification('Data exported successfully!', 'success');
     }
 
@@ -1217,6 +1389,7 @@ class ProjectTracker {
 
             await this.loadProjects();
             this.updateStats();
+            this.markDataBackedUp(); // Mark as backed up after import
             this.showNotification(`Successfully imported ${data.projects.length} projects!`, 'success');
 
             // Reset file input
@@ -1224,6 +1397,113 @@ class ProjectTracker {
         } catch (error) {
             console.error('Error importing data:', error);
             this.showNotification('Error importing data! Please check file format.', 'error');
+        }
+    }
+
+    // Change Tracking Methods
+    loadChangeTrackingState() {
+        try {
+            const saved = localStorage.getItem('changeTracking');
+            if (saved) {
+                const state = JSON.parse(saved);
+                this.hasUnsavedChanges = state.hasUnsavedChanges || false;
+                this.lastBackupTime = state.lastBackupTime ? new Date(state.lastBackupTime) : null;
+                this.changeTimestamp = state.changeTimestamp ? new Date(state.changeTimestamp) : null;
+            }
+        } catch (error) {
+            console.error('Error loading change tracking state:', error);
+        }
+    }
+    
+    saveChangeTrackingState() {
+        try {
+            const state = {
+                hasUnsavedChanges: this.hasUnsavedChanges,
+                lastBackupTime: this.lastBackupTime ? this.lastBackupTime.toISOString() : null,
+                changeTimestamp: this.changeTimestamp ? this.changeTimestamp.toISOString() : null
+            };
+            localStorage.setItem('changeTracking', JSON.stringify(state));
+        } catch (error) {
+            console.error('Error saving change tracking state:', error);
+        }
+    }
+    
+    markDataChanged() {
+        this.hasUnsavedChanges = true;
+        this.changeTimestamp = new Date();
+        this.saveChangeTrackingState();
+        this.updateNotificationStatus();
+        console.log('Data marked as changed at:', this.changeTimestamp);
+    }
+    
+    markDataBackedUp() {
+        this.hasUnsavedChanges = false;
+        this.lastBackupTime = new Date();
+        this.saveChangeTrackingState();
+        this.updateNotificationStatus();
+        console.log('Data marked as backed up at:', this.lastBackupTime);
+    }
+    
+    updateNotificationStatus() {
+        const container = document.getElementById('notificationStatus');
+        const badge = document.getElementById('statusBadge');
+        const text = document.getElementById('statusText');
+        const time = document.getElementById('statusTime');
+        
+        if (!badge || !text || !time || !container) return;
+        
+        // Remove all status classes from both container and badge
+        container.classList.remove('status-changes', 'status-backed-up', 'status-syncing');
+        badge.classList.remove('status-changes', 'status-backed-up', 'status-syncing');
+        
+        if (this.hasUnsavedChanges) {
+            // Show red badge - changes not backed up
+            container.classList.add('status-changes');
+            badge.classList.add('status-changes');
+            text.textContent = 'Changes not backed up';
+            container.title = 'Click to backup your changes';
+            
+            if (this.changeTimestamp) {
+                time.textContent = `Changed ${this.formatTimeAgo(this.changeTimestamp)}`;
+            } else {
+                time.textContent = 'Recently changed';
+            }
+        } else {
+            // Show green badge - backed up
+            container.classList.add('status-backed-up');
+            badge.classList.add('status-backed-up');
+            text.textContent = 'Up to date';
+            container.title = 'Your data is backed up and current';
+            
+            if (this.lastBackupTime) {
+                time.textContent = `Backed up ${this.formatTimeAgo(this.lastBackupTime)}`;
+            } else {
+                time.textContent = 'Just now';
+            }
+        }
+    }
+    
+    formatTimeAgo(date) {
+        const now = new Date();
+        const diffInSeconds = Math.floor((now - date) / 1000);
+        
+        if (diffInSeconds < 60) {
+            return 'just now';
+        } else if (diffInSeconds < 3600) {
+            const minutes = Math.floor(diffInSeconds / 60);
+            return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+        } else if (diffInSeconds < 86400) {
+            const hours = Math.floor(diffInSeconds / 3600);
+            return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+        } else {
+            const days = Math.floor(diffInSeconds / 86400);
+            if (days === 1) {
+                return 'yesterday';
+            } else if (days < 7) {
+                return `${days} days ago`;
+            } else {
+                return date.toLocaleDateString();
+            }
         }
     }
 

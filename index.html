@@ -14,6 +14,15 @@
         <header class="header">
             <div class="header-content">
                 <h1 class="logo"><i class="fas fa-rocket"></i> Project Tracker</h1>
+                <div class="notification-status" id="notificationStatus">
+                    <div class="status-badge" id="statusBadge">
+                        <i class="fas fa-circle"></i>
+                    </div>
+                    <div class="status-info">
+                        <span class="status-text" id="statusText">Up to date</span>
+                        <span class="status-time" id="statusTime">Just now</span>
+                    </div>
+                </div>
                 <div class="header-actions">
                     <button id="addProjectBtn" class="btn btn-primary">
                         <i class="fas fa-plus"></i> Add Project
@@ -67,12 +76,27 @@
         <div class="projects-section">
             <div class="section-header">
                 <h2 class="section-title"><i class="fas fa-project-diagram"></i> All Projects</h2>
-                <div class="filter-buttons">
-                    <button class="filter-btn active" data-status="all">All</button>
-                <button class="filter-btn" data-status="Leads">Leads</button>
-                <button class="filter-btn" data-status="Negotiation">Negotiation</button>
-                <button class="filter-btn" data-status="Production">Production</button>
-                <button class="filter-btn" data-status="Closing">Completed</button>
+                <div class="header-controls">
+                    <div class="search-container">
+                        <i class="fas fa-search search-icon"></i>
+                        <input 
+                            type="text" 
+                            id="projectSearch" 
+                            placeholder="Search projects or clients..." 
+                            class="search-input"
+                        >
+                        <button id="clearSearch" class="clear-search" title="Clear search">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-status="all">All</button>
+                    <button class="filter-btn" data-status="Leads">Leads</button>
+                    <button class="filter-btn" data-status="Negotiation">Negotiation</button>
+                    <button class="filter-btn" data-status="Production">Production</button>
+                    <button class="filter-btn" data-status="Closing">Completed</button>
+                </div>
+                </div>
             </div>
             <div id="projectsGrid" class="projects-grid">
                 <!-- Projects will be dynamically inserted here -->

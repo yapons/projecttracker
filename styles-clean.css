@@ -293,6 +293,228 @@ body {
     border-bottom: 1px solid var(--border);
 }
 
+.header-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+/* Header Notification Status */
+.header .notification-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--border-radius);
+    min-width: 140px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(10px);
+}
+
+.header .notification-status:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.header .status-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 10px;
+}
+
+.header .status-badge i {
+    font-size: 10px;
+    transition: color 0.3s ease;
+}
+
+.header .status-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.header .status-text {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.header .status-time {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
+.header .status-badge.status-changes i {
+    color: #ff4757;
+    animation: pulse-red 2s infinite;
+}
+
+.header .status-badge.status-backed-up i {
+    color: #2ed573;
+    animation: none;
+}
+
+/* Notification Status - Unified rules for both header and sections */
+/* Notification Status - General rules that work in both header and sections */
+.notification-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+    min-width: 180px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--surface);
+}
+
+/* Header-specific overrides */
+.header .notification-status {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(0, 0, 0, 0.1);
+    min-width: 140px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.header .notification-status:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
+.status-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+}
+
+.status-badge i {
+    font-size: 12px;
+    transition: color 0.3s ease;
+}
+
+.status-badge.status-changes i {
+    color: #ef4444; /* Red for changes */
+    animation: pulse-red 2s infinite;
+}
+
+.status-badge.status-backed-up i {
+    color: #22c55e; /* Green for backed up */
+    animation: none;
+}
+
+.status-badge.status-syncing i {
+    color: #f59e0b; /* Orange for syncing */
+    animation: pulse-orange 1.5s infinite;
+}
+
+@keyframes pulse-red {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.1); }
+}
+
+@keyframes pulse-orange {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.05); }
+}
+
+.status-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.status-text {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.status-time {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.search-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+    padding: 8px 12px;
+    min-width: 300px;
+    transition: all 0.2s ease;
+}
+
+.search-container:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.search-icon {
+    color: var(--text-secondary);
+    margin-right: 8px;
+    font-size: 0.9rem;
+}
+
+.search-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    outline: none;
+    padding: 0;
+}
+
+.search-input::placeholder {
+    color: var(--text-secondary);
+}
+
+.clear-search {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px;
+    margin-left: 8px;
+    border-radius: 4px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.clear-search.visible {
+    display: flex;
+}
+
+.clear-search:hover {
+    background: var(--border);
+    color: var(--text-primary);
+}
+
+/* Search loading state */
+.search-container.searching .search-icon {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
 .section-title {
     font-family: 'Inter', sans-serif;
     font-size: 1.5rem;
@@ -335,7 +557,7 @@ body {
 /* Projects Grid */
 .projects-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 20px;
 }
 
@@ -381,47 +603,134 @@ body {
 }
 
 .project-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-top: 8px;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    grid-gap: 10px;
+    align-items: start;
+    margin-top: 12px;
+    min-height: auto;
+    padding: 4px 0;
+    width: 100%;
+    overflow: hidden;
 }
 
-.project-meta .meeting-count,
-.project-meta .payment-count {
-    flex-shrink: 0;
+.project-meta .status-badge {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin-bottom: 2px;
+    max-width: 100%;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* Details row using subgrid approach */
+.project-details-row {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.project-meta .meeting-count {
+    flex: 0 1 auto;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    max-width: 40%;
+}
+
+.project-meta .payment-count {
+    flex: 0 1 auto;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    max-width: 60%;
 }
 
 .status-badge {
-    padding: 4px 12px;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
     border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 500;
+    font-size: 0.7rem;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: fit-content;
 }
 
+/* Project Card Status Badges */
+.status-badge.status-leads {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: rgba(102, 126, 234, 0.3);
+}
+
+.status-badge.status-negotiation {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    border-color: rgba(240, 147, 251, 0.3);
+}
+
+.status-badge.status-production {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+    border-color: rgba(79, 172, 254, 0.3);
+}
+
+.status-badge.status-closing {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    color: white;
+    border-color: rgba(67, 233, 123, 0.3);
+}
+
+/* Legacy status classes for backward compatibility */
 .status-leads {
-    background: var(--primary-light);
-    color: var(--primary-color);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
 }
 
 .status-negotiation {
-    background: #fef3c7;
-    color: #d97706;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
 }
 
 .status-production {
-    background: #dcfce7;
-    color: #16a34a;
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
 }
 
 .status-closing {
-    background: #fce7f3;
-    color: #be185d;
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    color: white;
 }
 
 .meeting-count {
@@ -975,7 +1284,7 @@ body {
 }
 
 /* Responsive Design */
-@media (max-width: 768px) {
+@media (max-width: 768px) {\n    .header {\n        padding: 15px 0;\n    }\n    \n    .header-content {\n        padding: 0 15px;\n        flex-direction: column;\n        align-items: stretch;\n        gap: 15px;\n    }\n    \n    .logo {\n        text-align: center;\n        margin-bottom: 10px;\n    }\n    \n    .header .notification-status {\n        order: 2;\n        min-width: 100%;\n        justify-content: space-between;\n        padding: 10px 16px;\n    }\n    \n    .header-actions {\n        order: 3;\n        justify-content: center;\n        flex-wrap: wrap;\n        gap: 10px;\n    }\n    \n    .header-actions .btn {\n        flex: 1;\n        min-width: 120px;\n    }\n    \n    .dropdown {\n        flex: 1;\n    }\n    \n    .dropdown-content {\n        min-width: 100%;\n    }\n    \n    .project-meta {\n        flex-direction: column;\n        align-items: flex-start;\n        gap: 10px;\n    }\n    \n    .project-meta .status-badge {\n        order: 1;\n        align-self: flex-start;\n    }\n    \n    .project-meta .meeting-count,\n    .project-meta .payment-count {\n        order: 2;\n        width: 100%;\n        text-align: left;\n        font-size: 0.8rem;\n    }
     .header-content {
         padding: 15px 20px;
     }
@@ -994,10 +1303,36 @@ body {
     }
     
     .project-meta {
+        display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 6px;
         margin-top: 8px;
+        min-height: auto;
+    }
+    
+    .project-meta .status-badge {
+        order: 1;
+        align-self: flex-start;
+        grid-column: unset;
+        justify-self: unset;
+    }
+    
+    .project-meta .meeting-count {
+        order: 2;
+        grid-column: unset;
+        justify-self: unset;
+        align-self: flex-start;
+    }
+    
+    .project-meta .payment-count {
+        order: 3;
+        grid-column: unset;
+        justify-self: unset;
+        align-self: flex-start;
+        max-width: 100%;
+        text-align: left;
+        justify-content: flex-start;
     }
     
     .project-meta .meeting-count,
@@ -1008,6 +1343,41 @@ body {
     
     .section-header {
         gap: 15px;
+    }
+    
+    .header-controls {
+        flex-direction: column;
+        gap: 15px;
+        align-items: stretch;
+    }
+    
+    .notification-status {
+        min-width: 100%;
+        width: 100%;
+        justify-content: space-between;
+        padding: 10px 16px;
+    }
+    
+    .status-info {
+        text-align: right;
+    }
+    
+    .search-container {
+        min-width: 100%;
+        width: 100%;
+    }
+    
+    .filter-buttons {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .filter-btn {
+        flex: 1;
+        min-width: 80px;
+        font-size: 0.8rem;
     }
     
     .filter-buttons {
@@ -1083,4 +1453,37 @@ body {
 .performance-mode * {
     animation: none !important;
     transition: none !important;
+}
+
+/* Enhanced project-details-row styling */
+.project-details-row .meeting-count {
+    flex: 0 1 auto;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    max-width: 45%;
+}
+
+.project-details-row .payment-count {
+    flex: 0 1 auto;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    max-width: 55%;
 }
